@@ -169,6 +169,27 @@ observatorio-economico/
 - Toda pergunta e todo SQL executado ficam registrados em `ops.perguntas_analista` (auditoria).
 - Senhas e chaves ficam no `.env`, que está no `.gitignore`.
 
+## Aprendizados
+
+### O dólar subiu 9% em um dia: erro no dado ou evento real?
+
+Na segunda execução, o **Agente de Qualidade** emitiu um aviso: o dólar variou **9,19% em 26/10/2026**,
+acima do limite de 7% da checagem `salto_anormal_do_dolar`. Com o LLM ligado, o agente também
+escreveu um diagnóstico em português e sugeriu, entre as opções, "corrigir o registro manualmente no Postgres".
+
+Investiguei antes de mexer em qualquer coisa:
+
+1. Consultei os dias vizinhos em `analytics.dolar_diario`: não havia buraco na série, a variação era de fato de um dia útil para o outro.
+2. Confrontei com o noticiário: 26/10/2026 foi o dia seguinte ao segundo turno da eleição presidencial, e o dólar teve forte alta no mercado.
+3. A diferença entre os 9,19% da série do Banco Central e a alta noticiada no fechamento do mercado vem da forma de medir (série oficial x fechamento do dia).
+
+**Decisão:** o dado foi mantido. Era um movimento real de mercado.
+
+**Lições:**
+- **A camada raw não se corrige à mão.** Ela é o registro fiel da fonte; se eu tivesse seguido a sugestão, teria apagado um dado verdadeiro.
+- **Saltos são AVISO, não ERRO.** A checagem alerta sem travar o pipeline, porque eventos extremos acontecem.
+- **A IA explica, a decisão é humana.** O diagnóstico do agente acelerou a investigação, mas a conclusão exigiu checar a fonte.
+
 ## Próximos passos (ideias)
 
 - Agendar o `pipeline` diariamente (cron, n8n ou Airflow).
