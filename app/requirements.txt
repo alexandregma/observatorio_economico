@@ -1,0 +1,14 @@
+psycopg[binary]>=3.2
+requests>=2.32
+python-dotenv>=1.0
+
+# Agentes
+langgraph>=1.0
+langchain>=1.0
+langchain-core>=1.0
+
+# Provedores de LLM (instale só o que for usar, se quiser deixar a imagem menor)
+langchain-google-genai>=2.0
+langchain-anthropic>=1.0
+langchain-openai>=1.0
+langchain-ollama>=1.0

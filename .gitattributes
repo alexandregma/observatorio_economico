@@ -1,0 +1,2 @@
+# Scripts shell precisam de quebra de linha Unix para rodar no container Linux
+*.sh text eol=lf

@@ -1,0 +1,57 @@
+name: observatorio-economico
+
+services:
+  # Banco de dados SQL (data warehouse): schemas raw, staging, analytics e ops
+  db:
+    image: postgres:16
+    container_name: obs-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-observatorio}
+      POSTGRES_USER: ${POSTGRES_USER:-obs_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-obs_admin_123}
+      LEITOR_PASSWORD: ${LEITOR_PASSWORD:-leitor_123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-obs_admin} -d ${POSTGRES_DB:-observatorio}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Aplicação Python: pipeline de dados + agentes (LangGraph)
+  app:
+    build: ./app
+    container_name: obs-app
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-obs_admin}:${POSTGRES_PASSWORD:-obs_admin_123}@db:5432/${POSTGRES_DB:-observatorio}
+      DATABASE_URL_LEITOR: postgresql://agente_leitor:${LEITOR_PASSWORD:-leitor_123}@db:5432/${POSTGRES_DB:-observatorio}
+      SQL_DIR: /sql
+      OUTPUT_DIR: /app/output
+    volumes:
+      - ./sql:/sql:ro
+      - ./output:/app/output
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["app"]
+
+  # Opcional: dashboards (suba com: docker compose --profile bi up -d)
+  metabase:
+    image: metabase/metabase:latest
+    container_name: obs-metabase
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["bi"]
+
+volumes:
+  pgdata:
